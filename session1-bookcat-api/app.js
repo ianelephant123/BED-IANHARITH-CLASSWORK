@@ -122,6 +122,104 @@ app.delete('/authors/:id', async (req, res) => {
     }
 });
 
+// GET - Retrieve all publishers
+app.get('/publishers', async (req, res) => {
+    try {
+        const pool = await sql.connect(dbConfig);
+
+        const result = await pool.request()
+            .query('SELECT PublisherID, Name FROM Publisher');
+
+        res.json(result.recordset);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+// GET - Retrieve an individual publisher
+app.get('/publishers/:id', async (req, res) => {
+    try {
+        const pool = await sql.connect(dbConfig);
+
+        const result = await pool.request()
+            .input('id', sql.Int, req.params.id)
+            .query('SELECT PublisherID, Name FROM Publisher WHERE PublisherID = @id');
+
+        if (result.recordset.length === 0) {
+            return res.status(404).json({ error: 'Publisher not found' });
+        }
+
+        res.json(result.recordset[0]);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+// POST - Create a publisher
+app.post('/publishers', async (req, res) => {
+    try {
+        const pool = await sql.connect(dbConfig);
+
+        const result = await pool.request()
+            .input('id', sql.Int, req.body.id)
+            .input('name', sql.NVarChar, req.body.name)
+            .query('INSERT INTO Publisher (PublisherID, Name) OUTPUT INSERTED.* VALUES (@id, @name)');
+
+        res.status(201).json(result.recordset[0]);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+// PUT - Update a publisher
+app.put('/publishers/:id', async (req, res) => {
+    try {
+        const pool = await sql.connect(dbConfig);
+
+        const result = await pool.request()
+            .input('id', sql.Int, req.params.id)
+            .input('name', sql.NVarChar, req.body.name)
+            .query('UPDATE Publisher SET Name = @name OUTPUT INSERTED.* WHERE PublisherID = @id');
+
+        if (result.recordset.length === 0) {
+            return res.status(404).json({ error: 'Publisher not found' });
+        }
+
+        res.json(result.recordset[0]);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+// DELETE - Remove a publisher
+app.delete('/publishers/:id', async (req, res) => {
+    try {
+        const pool = await sql.connect(dbConfig);
+
+        const result = await pool.request()
+            .input('id', sql.Int, req.params.id)
+            .query('DELETE FROM Publisher WHERE PublisherID = @id');
+
+        if (result.rowsAffected[0] === 0) {
+            return res.status(404).json({ error: 'Publisher not found' });
+        }
+
+        res.status(204).send();
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
 // Start server
 app.listen(3000, () => {
     console.log('Listening on port 3000');
